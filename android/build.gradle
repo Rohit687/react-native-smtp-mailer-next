@@ -1,0 +1,73 @@
+ext.SmtpMailerNext = [
+  minSdkVersion: 24,
+  compileSdkVersion: 36
+]
+
+ext.getExtOrDefault = { prop ->
+  if (rootProject.ext.has(prop)) {
+    return rootProject.ext.get(prop)
+  }
+
+  return SmtpMailerNext[prop]
+}
+
+
+apply plugin: "com.android.library"
+
+if (project.extensions.findByName("kotlin") == null) {
+  apply plugin: "kotlin-android"
+}
+
+
+apply plugin: "com.facebook.react"
+
+android {
+  namespace "com.smtpmailernext"
+
+  compileSdkVersion getExtOrDefault("compileSdkVersion")
+
+  defaultConfig {
+    minSdkVersion getExtOrDefault("minSdkVersion")
+    consumerProguardFiles "proguard-rules.pro"
+  }
+
+}
+
+// ---------------------------------------------------------------------------
+// Jakarta Mail for Android (com.sun.mail:android-mail + android-activation).
+//
+// Both jars ship META-INF/LICENSE.md and META-INF/NOTICE.md, which makes the
+// consuming app's mergeJavaResource task fail with "2 files found with path".
+// A library cannot change the app's packaging options, so we merge the two
+// jars into one at build time and keep a single copy of the (identical)
+// license files under a namespaced path. Apps need no extra configuration.
+// ---------------------------------------------------------------------------
+def smtpMailVersion = "1.6.8"
+
+configurations {
+  smtpMailerMailJars
+}
+
+dependencies {
+  smtpMailerMailJars "com.sun.mail:android-mail:${smtpMailVersion}" // pulls android-activation
+}
+
+def smtpMailerMergeMailJars = tasks.register("smtpMailerMergeMailJars", Jar) {
+  def jars = configurations.smtpMailerMailJars
+  inputs.files(jars)
+  archiveFileName = "smtp-mailer-next-jakarta-mail-${smtpMailVersion}.jar"
+  destinationDirectory = layout.buildDirectory.dir("smtp-mailer-next")
+  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+  from({ jars.collect { zipTree(it) } }) {
+    exclude "META-INF/MANIFEST.MF", "META-INF/LICENSE.md", "META-INF/NOTICE.md"
+  }
+  from({ jars.collect { zipTree(it) } }) {
+    include "META-INF/LICENSE.md", "META-INF/NOTICE.md"
+    eachFile { it.path = "META-INF/react-native-smtp-mailer-next/jakarta-mail-" + it.name }
+  }
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+  implementation files(smtpMailerMergeMailJars)
+}

@@ -1,0 +1,11 @@
+# Consumer rules for react-native-smtp-mailer-next (applied to the app's R8 build)
+-keep class javax.mail.** { *; }
+-keep class com.sun.mail.** { *; }
+-keep class javax.activation.** { *; }
+-keep class myjava.awt.datatransfer.** { *; }
+-keep class com.smtpmailernext.** { *; }
+-dontwarn java.awt.**
+-dontwarn javax.security.**
+-dontwarn java.beans.Beans
+-dontwarn javax.activation.**
+-dontwarn com.sun.mail.**
